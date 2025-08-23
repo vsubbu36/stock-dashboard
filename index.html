@@ -156,60 +156,57 @@
   }
 
   // Select row and load chart
-  function selectRow(tr, row) {
+function selectRow(tr, row) {
     document.querySelectorAll("#stockTable tbody tr").forEach(r => r.classList.remove("selected"));
     tr.classList.add("selected");
 
     const chartDiv = document.getElementById("dynamicChart");
     chartDiv.innerHTML = "";
 
-    // Prepare ticker
-    let ticker = "";
-    if (row["NSE Code"]) ticker = "NSE:" + row["NSE Code"];
-    else if (row["BSE Code"]) ticker = "BSE:" + row["BSE Code"];
-    else if (row["Name"]) ticker = row["Name"];
-    else {
+    let ticker = row["NSE Code"] ? "NSE:" + row["NSE Code"] :
+                 row["BSE Code"] ? "BSE:" + row["BSE Code"] :
+                 row["Name"] || "";
+
+    if (!ticker) {
         chartDiv.textContent = "⚠️ No ticker available";
         return;
     }
 
-    // Retry mechanism
-    let retries = 0;
-    function tryLoadChart() {
-        if (typeof TradingView === "undefined") {
-            retries++;
-            if (retries <= 3) {
-                chartDiv.textContent = "⏳ Waiting for TradingView script... retry " + retries;
-                setTimeout(tryLoadChart, 1000); // retry after 1 sec
-            } else {
-                chartDiv.textContent = "⚠️ TradingView script not loaded or blocked by network";
-                console.warn("TradingView script not loaded after 3 retries");
-            }
-            return;
-        }
-
-        // Load chart
-        new TradingView.widget({
-            "container_id": "dynamicChart",
-            "width": "100%",
-            "height": 400,
-            "symbol": ticker,
-            "interval": "D",
-            "timezone": "Asia/Kolkata",
-            "theme": "light",
-            "style": "1",
-            "locale": "en",
-            "toolbar_bg": "#f1f3f6",
-            "enable_publishing": false,
-            "hide_top_toolbar": false,
-            "save_image": false
-        });
+    // Check if TradingView loaded
+    if (typeof TradingView === "undefined") {
+        chartDiv.innerHTML = `
+            <div style="padding: 20px; text-align:center; color:#444; font-weight:bold;">
+                📊 Live chart not available on this network.<br>
+                Ticker: ${ticker}<br>
+                <a href="https://www.tradingview.com/symbols/${ticker.replace(":", "-")}/" target="_blank">
+                    View chart in browser
+                </a>
+            </div>
+        `;
+        return;
     }
 
-    tryLoadChart();
+    // If TradingView loaded, show chart
+    new TradingView.widget({
+        "container_id": "dynamicChart",
+        "width": "100%",
+        "height": 400,
+        "symbol": ticker,
+        "interval": "D",
+        "timezone": "Asia/Kolkata",
+        "theme": "light",
+        "style": "1",
+        "locale": "en",
+        "toolbar_bg": "#f1f3f6",
+        "enable_publishing": false,
+        "hide_top_toolbar": false,
+        "save_image": false
+    });
 }
+
 
   </script>
 </body>
 </html>
+
 
