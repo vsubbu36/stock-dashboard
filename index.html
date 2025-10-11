@@ -2,12 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>📊 Stock Dashboard with Live Chart</title>
+  <title>📊 Stock Dashboard with Live Chart)</title>
   <style>
     body { font-family: Arial, sans-serif; margin: 20px; }
     h1 { color: #2c3e50; }
     #fileInput { margin-bottom: 10px; }
-    input[type="text"] { margin: 5px 0; padding: 5px; font-size: 12px; width: 250px; }
+    input[type="text"] {
+      margin: 5px 0;
+      padding: 5px;
+      font-size: 12px;
+      width: 250px;
+    }
     .container { max-height: 400px; overflow: auto; border: 1px solid #ddd; margin-bottom: 20px; }
     table { border-collapse: collapse; width: 100%; font-size: 12px; }
     th, td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; }
@@ -18,7 +23,7 @@
     tr.selected { background: #d1f0ff !important; font-weight: bold; }
     #dynamicChart { margin-top: 20px; min-height: 400px; border: 1px solid #ddd; }
 
-    /* Floating signature */
+    /* ✅ Signature Styling - Top Right */
     .signature {
       position: fixed;
       top: 15px;
@@ -52,141 +57,138 @@
   <h2>📈 Live Stock Chart</h2>
   <div id="dynamicChart">👉 Select a stock row to view chart</div>
 
+  <!-- ✅ Floating Signature -->
   <div class="signature">Subramanian Analysis</div>
 
-  <!-- TradingView Script -->
+  <!-- TradingView for live stock charts -->
   <script src="https://s3.tradingview.com/tv.js"></script>
 
-  <script>
-  let stockData = [];
-  let currentSort = { column: null, asc: true };
+<script>
+let stockData = [];  
+let currentSort = { column: null, asc: true };
 
-  // Load CSV
-  document.getElementById("fileInput").addEventListener("change", function(evt) {
-      const file = evt.target.files[0];
-      if (file) {
-          const reader = new FileReader();
-          reader.onload = function(e) {
-              const text = e.target.result;
-              stockData = parseCSV(text);
-              renderTable(stockData);
-          };
-          reader.readAsText(file);
-      }
-  });
+document.getElementById("fileInput").addEventListener("change", function(evt) {
+    const file = evt.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const text = e.target.result;
+            stockData = parseCSV(text);
+            renderTable(stockData);
+        };
+        reader.readAsText(file);
+    }
+});
 
-  // Search filter
-  document.getElementById("searchBox").addEventListener("input", function() {
-      const query = this.value.toLowerCase();
-      const filtered = stockData.filter(row =>
-          (row["Name"] || "").toLowerCase().includes(query) ||
-          (row["Industry"] || "").toLowerCase().includes(query)
-      );
-      renderTable(filtered);
-  });
+document.getElementById("searchBox").addEventListener("input", function() {
+    const query = this.value.toLowerCase();
+    const filtered = stockData.filter(row =>
+        (row["Name"] || "").toLowerCase().includes(query) ||
+        (row["Industry"] || "").toLowerCase().includes(query)
+    );
+    renderTable(filtered);
+});
 
-  function parseCSV(text) {
-      const lines = text.split(/\r?\n/).filter(line => line.trim() !== "");
-      const headers = lines[0].split(",");
-      return lines.slice(1).map(line => {
-          const values = line.split(",");
-          const row = {};
-          headers.forEach((h, i) => row[h.trim()] = values[i] ? values[i].trim() : "");
-          return row;
-      });
-  }
+function parseCSV(text) {
+    const lines = text.split(/\r?\n/).filter(line => line.trim() !== "");
+    const headers = lines[0].split(",");
+    return lines.slice(1).map(line => {
+        const values = line.split(",");
+        const row = {};
+        headers.forEach((h, i) => row[h.trim()] = values[i] ? values[i].trim() : "");
+        return row;
+    });
+}
 
-  function renderTable(data) {
-      const tableHead = document.querySelector("#stockTable thead");
-      const tableBody = document.querySelector("#stockTable tbody");
+function renderTable(data) {
+    const tableHead = document.querySelector("#stockTable thead");
+    const tableBody = document.querySelector("#stockTable tbody");
 
-      tableHead.innerHTML = "";
-      tableBody.innerHTML = "";
+    tableHead.innerHTML = "";
+    tableBody.innerHTML = "";
 
-      if (data.length === 0) return;
+    if (data.length === 0) return;
 
-      // Table headers
-      const headers = Object.keys(data[0]);
-      const headRow = document.createElement("tr");
-      headers.forEach(h => {
-          const th = document.createElement("th");
-          th.textContent = h;
+    // Headers with sort symbols
+    const headers = Object.keys(data[0]);
+    const headRow = document.createElement("tr");
+    headers.forEach(h => {
+        const th = document.createElement("th");
+        th.textContent = h;
 
-          const sortSymbol = document.createElement("span");
-          sortSymbol.classList.add("sort-symbol");
-          sortSymbol.textContent = currentSort.column === h ? (currentSort.asc ? "▲" : "▼") : "⇅";
-          if (currentSort.column === h) th.classList.add("active");
-          th.appendChild(sortSymbol);
+        const sortSymbol = document.createElement("span");
+        sortSymbol.classList.add("sort-symbol");
 
-          th.onclick = () => sortTable(h);
-          headRow.appendChild(th);
-      });
-      tableHead.appendChild(headRow);
+        if (currentSort.column === h) {
+            sortSymbol.textContent = currentSort.asc ? "▲" : "▼";
+            th.classList.add("active");
+        } else {
+            sortSymbol.textContent = "⇅";
+        }
 
-      // Table rows
-      data.forEach(row => {
-          const tr = document.createElement("tr");
-          headers.forEach(h => {
-              const td = document.createElement("td");
-              td.textContent = row[h];
-              tr.appendChild(td);
-          });
-          tr.onclick = () => selectRow(tr, row);
-          tableBody.appendChild(tr);
-      });
-  }
+        th.appendChild(sortSymbol);
+        th.onclick = () => sortTable(h);
+        headRow.appendChild(th);
+    });
+    tableHead.appendChild(headRow);
 
-  function sortTable(column) {
-      if (currentSort.column === column) {
-          currentSort.asc = !currentSort.asc;
-      } else {
-          currentSort.column = column;
-          currentSort.asc = true;
-      }
+    // Rows
+    data.forEach(row => {
+        const tr = document.createElement("tr");
+        headers.forEach(h => {
+            const td = document.createElement("td");
+            td.textContent = row[h];
+            tr.appendChild(td);
+        });
 
-      const sorted = [...stockData].sort((a, b) => {
-          let valA = a[column];
-          let valB = b[column];
-          let numA = parseFloat(valA), numB = parseFloat(valB);
-          if (!isNaN(numA) && !isNaN(numB)) return currentSort.asc ? numA - numB : numB - numA;
-          return currentSort.asc ? (valA || "").localeCompare(valB || "") : (valB || "").localeCompare(valA || "");
-      });
+        // ✅ Row click to load TradingView chart
+        tr.onclick = () => selectRow(tr, row);
 
-      renderTable(sorted);
-  }
+        tableBody.appendChild(tr);
+    });
+}
 
-  // Select row and load chart
+function sortTable(column) {
+    if (currentSort.column === column) {
+        currentSort.asc = !currentSort.asc;
+    } else {
+        currentSort.column = column;
+        currentSort.asc = true;
+    }
+
+    const sorted = [...stockData].sort((a, b) => {
+        let valA = a[column];
+        let valB = b[column];
+
+        // Try number sort
+        let numA = parseFloat(valA);
+        let numB = parseFloat(valB);
+        if (!isNaN(numA) && !isNaN(numB)) {
+            return currentSort.asc ? numA - numB : numB - numA;
+        }
+        // String sort
+        return currentSort.asc 
+            ? (valA || "").localeCompare(valB || "")
+            : (valB || "").localeCompare(valA || "");
+    });
+
+    renderTable(sorted);
+}
+
+// ✅ Load TradingView chart on row click
 function selectRow(tr, row) {
     document.querySelectorAll("#stockTable tbody tr").forEach(r => r.classList.remove("selected"));
     tr.classList.add("selected");
 
+    const ticker = row["NSE Code"] || row["BSE Code"] || row["Name"];
     const chartDiv = document.getElementById("dynamicChart");
     chartDiv.innerHTML = "";
-
-    let ticker = row["NSE Code"] ? "NSE:" + row["NSE Code"] :
-                 row["BSE Code"] ? "BSE:" + row["BSE Code"] :
-                 row["Name"] || "";
 
     if (!ticker) {
         chartDiv.textContent = "⚠️ No ticker available";
         return;
     }
 
-    // Check if TradingView loaded
-    if (typeof TradingView === "undefined") {
-        chartDiv.innerHTML = `
-            <div style="padding: 20px; text-align:center; color:#444; font-weight:bold;">
-                📊 Live chart not available on this network.<br>
-                Ticker: ${ticker}<br>
-                <a href="https://www.tradingview.com/symbols/${ticker.replace(":", "-")}/" target="_blank">
-                    View chart in browser
-                </a>
-            </div>
-        `;
-        return;
-    }
-
-    // If TradingView loaded, show chart
     new TradingView.widget({
         "container_id": "dynamicChart",
         "width": "100%",
@@ -203,9 +205,6 @@ function selectRow(tr, row) {
         "save_image": false
     });
 }
-
-
-  </script>
+</script>
 </body>
 </html>
-
